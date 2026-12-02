@@ -1,0 +1,18 @@
+---
+// Where the /meet form lands when JavaScript is off (with JS the thank-you shows in place).
+import MeetLayout from '../../layouts/MeetLayout.astro';
+import { fullName, meet } from '../../config/meet';
+---
+
+<MeetLayout title={`Thanks | ${fullName}`}>
+  <h1>Thanks!</h1>
+  <p>Got it. I'll be in touch soon.</p>
+  <p><a href={meet.vcardPath}>Save my contact</a> · <a href="/meet/">Back</a></p>
+</MeetLayout>
+
+<style>
+  h1 {
+    font-size: 2.5rem;
+    padding-top: 32px;
+  }
+</style>

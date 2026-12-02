@@ -17,3 +17,20 @@
   from = "/digest"
   to = "https://fedora.taila91c66.ts.net:8446/digest"
   status = 302
+
+# /meet is for people Harry meets at events: keep it and the vCard out of search engines.
+[[headers]]
+  for = "/meet"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/meet/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/harry-turnbull.vcf"
+  [headers.values]
+    Content-Type = "text/vcard; charset=utf-8"
+    X-Robots-Tag = "noindex, nofollow"

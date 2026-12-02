@@ -1,0 +1,331 @@
+---
+// /meet: the page Harry's event QR codes point at (/meet?e=<event-slug>).
+// Not linked from the site nav and marked noindex (see MeetLayout and netlify.toml).
+import MeetLayout from '../../layouts/MeetLayout.astro';
+import { fullName, meet } from '../../config/meet';
+
+const initials = `${meet.firstName[0]}${meet.lastName[0]}`;
+---
+
+<MeetLayout title={`Meet ${fullName}`}>
+  <header class="intro">
+    {
+      meet.photo ? (
+        <img class="avatar" src={meet.photo} alt={fullName} width="88" height="88" />
+      ) : (
+        <div class="avatar avatar-placeholder" aria-hidden="true">{initials}</div>
+      )
+    }
+    <div>
+      <h1>{fullName}</h1>
+      <p class="role">{meet.title}, {meet.org}</p>
+    </div>
+  </header>
+  <p class="blurb">{meet.intro}</p>
+
+  <section class="card" aria-labelledby="form-heading">
+    <div id="meet-form-wrap">
+      <h2 id="form-heading">Let Harry know who you are</h2>
+      <p class="hint">So he can follow up after we've met.</p>
+      <form
+        id="meet-form"
+        name={meet.formName}
+        method="POST"
+        action="/meet/thanks/"
+        data-netlify="true"
+        netlify-honeypot="bot-field"
+      >
+        <input type="hidden" name="form-name" value={meet.formName} />
+        <input type="hidden" name="event" id="field-event" value="" />
+        <input type="hidden" name="page_url" id="field-page-url" value="" />
+        <p class="hidden-field" aria-hidden="true">
+          <label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+        </p>
+
+        <label for="field-name">Your name</label>
+        <input id="field-name" name="name" type="text" required autocomplete="name" maxlength="200" />
+
+        <label for="field-contact">Email or phone</label>
+        <input
+          id="field-contact"
+          name="contact"
+          type="text"
+          required
+          autocomplete="email"
+          inputmode="email"
+          maxlength="200"
+          pattern="\S+@\S+\.\S+|[+\d\s\(\)\.\-]{7,}"
+          title="An email address or a phone number"
+        />
+
+        <label for="field-message">What did we talk about, or how can I help?</label>
+        <textarea id="field-message" name="message" rows="3" maxlength="5000"></textarea>
+
+        <label class="checkbox">
+          <input type="checkbox" name="pauseai_updates" value="yes" />
+          <span>Happy to get PauseAI updates</span>
+        </label>
+
+        <button type="submit" class="button primary">Send</button>
+        <p id="form-error" class="form-error" role="alert" hidden>
+          That didn't send. Check your signal and try again, or email{' '}
+          <a href={`mailto:${meet.email}`}
+            >{meet.email}</a
+          >.
+        </p>
+        <p class="privacy">
+          Your name, contact details, message and the event you met Harry at go to him only, so he can follow
+          up (and add you to PauseAI updates if you ticked the box). To have them deleted, email{' '}
+          <a href={`mailto:${meet.email}`}>{meet.email}</a>.
+        </p>
+      </form>
+    </div>
+    <div id="meet-thanks" class="thanks" hidden>
+      <h2 id="thanks-heading" tabindex="-1">Thanks<span id="thanks-name"></span>!</h2>
+      <p>Got it. I'll be in touch soon.</p>
+    </div>
+  </section>
+
+  <section class="save" aria-label="Contact details">
+    <a class="button secondary" href={meet.vcardPath}>Save contact</a>
+    <ul class="links">
+      <li><a href={`mailto:${meet.email}`}>Email</a></li>
+      <li><a href={meet.whatsappUrl}>WhatsApp</a></li>
+      <li><a href={meet.linkedinUrl}>LinkedIn</a></li>
+      <li><a href={meet.pauseaiUrl}>pauseai.info</a></li>
+    </ul>
+    <p class="hint">I rarely check LinkedIn: the form above or email reaches me fastest.</p>
+  </section>
+</MeetLayout>
+
+<script>
+  const form = document.getElementById('meet-form') as HTMLFormElement;
+  const params = new URLSearchParams(window.location.search);
+  (document.getElementById('field-event') as HTMLInputElement).value = (params.get('e') ?? '').slice(0, 100);
+  (document.getElementById('field-page-url') as HTMLInputElement).value = window.location.href.slice(0, 500);
+
+  // Switch the on-screen keyboard to the phone keypad once someone starts typing a number.
+  const contact = document.getElementById('field-contact') as HTMLInputElement;
+  contact.addEventListener('input', () => {
+    contact.inputMode = /^[+\d]/.test(contact.value) ? 'tel' : 'email';
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('button[type=submit]') as HTMLButtonElement;
+    const error = document.getElementById('form-error') as HTMLElement;
+    button.disabled = true;
+    button.textContent = 'Sending…';
+    error.hidden = true;
+    try {
+      const data = new FormData(form);
+      const response = await fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(data as unknown as Record<string, string>).toString(),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const name = String(data.get('name') ?? '').trim().split(/\s+/)[0];
+      (document.getElementById('thanks-name') as HTMLElement).textContent = name ? `, ${name}` : '';
+      (document.getElementById('meet-form-wrap') as HTMLElement).hidden = true;
+      (document.getElementById('meet-thanks') as HTMLElement).hidden = false;
+      (document.getElementById('thanks-heading') as HTMLElement).focus();
+    } catch {
+      error.hidden = false;
+      button.disabled = false;
+      button.textContent = 'Send';
+    }
+  });
+</script>
+
+<style>
+  .intro {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 20px;
+  }
+
+  .avatar {
+    flex: none;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .avatar-placeholder {
+    display: grid;
+    place-items: center;
+    background: var(--brand);
+    color: #000;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1.9rem;
+  }
+
+  h1 {
+    font-size: 2.3rem;
+  }
+
+  .role {
+    margin: 2px 0 0;
+    color: var(--text-2);
+  }
+
+  .blurb {
+    margin: 12px 0 16px;
+    font-size: 0.9rem;
+    color: var(--text-2);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 2px solid var(--brand);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .card h2 {
+    font-size: 1.7rem;
+  }
+
+  .hint {
+    margin: 4px 0 8px;
+    font-size: 0.85rem;
+    color: var(--text-2);
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+  }
+
+  label {
+    margin-top: 10px;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  input[type='text'],
+  textarea {
+    margin-top: 4px;
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 16px; /* 16px stops iOS zooming into the field */
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  input[type='text']:focus,
+  textarea:focus {
+    outline: 3px solid var(--brand);
+    outline-offset: 0;
+    border-color: var(--brand);
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  .checkbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 400;
+    margin-top: 12px;
+  }
+
+  .checkbox input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+  }
+
+  .hidden-field {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .button {
+    display: block;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1.35rem;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .primary {
+    margin-top: 16px;
+    border: none;
+    background: var(--brand);
+    color: #000;
+  }
+
+  .primary:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+
+  .secondary {
+    border: 2px solid var(--text);
+    background: transparent;
+    color: var(--text);
+  }
+
+  .form-error {
+    margin: 10px 0 0;
+    color: var(--error);
+    font-size: 0.9rem;
+  }
+
+  .privacy {
+    margin: 12px 0 0;
+    font-size: 0.75rem;
+    color: var(--text-2);
+  }
+
+  .thanks h2:focus {
+    outline: none;
+  }
+
+  .thanks p {
+    margin-bottom: 0;
+  }
+
+  .save {
+    margin-top: 24px;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 20px;
+    list-style: none;
+    padding: 0;
+    margin: 16px 0 4px;
+  }
+
+  .links a {
+    font-weight: 700;
+    text-decoration-color: var(--brand);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  .save .hint {
+    text-align: center;
+  }
+</style>
