@@ -8,6 +8,7 @@ import { buildVCard } from '../lib/vcard';
 export const GET: APIRoute = async () => {
   let photoJpegBase64: string | undefined;
   if (meet.photo) {
+    if (!/\.jpe?g$/i.test(meet.photo)) throw new Error(`meet.photo must be a JPEG (the vCard embeds it as TYPE=JPEG): ${meet.photo}`);
     // Builds run from the repo root; import.meta.url points into Astro's bundle, so not used here.
     photoJpegBase64 = (await readFile(join(process.cwd(), 'public', meet.photo))).toString('base64');
   }

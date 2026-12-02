@@ -1,4 +1,4 @@
-// Checks the built /meet page and vCard. Run `npm run build` first (`npm test` does).
+// Checks the built /meet page and vCard. Needs `npm run build` first (CI runs it before `npm test`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -58,4 +58,31 @@ test('/meet is noindex and not in the site nav', () => {
   assert.doesNotMatch(read('index.html'), /href="\/meet/);
   const toml = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8');
   assert.match(toml, /for = "\/meet\/\*"\s+\[headers.values\]\s+X-Robots-Tag = "noindex, nofollow"/);
+});
+
+test('foldLine keeps every line within 75 octets and unfolds back', async () => {
+  const { foldLine, buildVCard } = await import('../src/lib/vcard.ts');
+  const long = `NOTE:${'é'.repeat(60)}${'x'.repeat(200)}`;
+  const folded = foldLine(long);
+  for (const line of folded.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75);
+  assert.equal(folded.replace(/\r\n /g, ''), long);
+
+  const vcf = buildVCard({
+    firstName: 'A', lastName: 'B', org: 'O', title: 'T', email: 'a@b.c', phone: '+1',
+    urls: [], photoJpegBase64: 'A'.repeat(500),
+  });
+  for (const line of vcf.slice(0, -2).split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75);
+  assert.match(vcf.replace(/\r\n /g, ''), new RegExp(`\r\nPHOTO;ENCODING=b;TYPE=JPEG:A{500}\r\n`));
+});
+
+test('contact field pattern accepts emails and phone numbers, rejects junk', () => {
+  const html = read('meet/index.html');
+  const source = html.match(/name="contact"[^>]*pattern="([^"]+)"/)[1].replace(/&amp;/g, '&');
+  const pattern = new RegExp(`^(?:${source})$`, 'v'); // how browsers compile pattern=""
+  for (const ok of ['ada@example.org', '07788 161913', '+44 7788 161913', '(020) 7946-0018']) {
+    assert.ok(pattern.test(ok), ok);
+  }
+  for (const bad of ['nope', '-------', '       ', '(((())))', '12345']) {
+    assert.ok(!pattern.test(bad), bad);
+  }
 });

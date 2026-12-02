@@ -54,7 +54,7 @@ const initials = `${meet.firstName[0]}${meet.lastName[0]}`;
           autocomplete="email"
           inputmode="email"
           maxlength="200"
-          pattern="\S+@\S+\.\S+|[+\d\s\(\)\.\-]{7,}"
+          pattern="\s*\S+@\S+\.\S+\s*|\s*\+?(?:[\s\(\)\.\-]*\d){7,}[\s\(\)\.\-]*"
           title="An email address or a phone number"
         />
 
@@ -74,8 +74,9 @@ const initials = `${meet.firstName[0]}${meet.lastName[0]}`;
           >.
         </p>
         <p class="privacy">
-          Your name, contact details, message and the event you met Harry at go to him only, so he can follow
-          up (and add you to PauseAI updates if you ticked the box). To have them deleted, email{' '}
+          Your name, contact details, message and the event you met Harry at are stored with Netlify (the
+          site's host) and seen only by Harry, to follow up (and add you to PauseAI updates if you ticked the
+          box). To have them deleted, email{' '}
           <a href={`mailto:${meet.email}`}>{meet.email}</a>.
         </p>
       </form>
@@ -121,6 +122,8 @@ const initials = `${meet.firstName[0]}${meet.lastName[0]}`;
       const data = new FormData(form);
       const response = await fetch('/', {
         method: 'POST',
+        // Event Wi-Fi can stall without failing; give up after 15s so the retry message shows.
+        signal: AbortSignal.timeout(15000),
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams(data as unknown as Record<string, string>).toString(),
       });
