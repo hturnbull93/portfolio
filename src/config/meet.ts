@@ -22,8 +22,6 @@ export const meet = {
   // initials placeholder. When set, it is shown on the page and embedded in the vCard.
   photo: null as string | null,
 
-  // Netlify Forms form name; submissions show up under this name in the Netlify UI and API.
-  formName: 'meet',
   vcardPath: '/harry-turnbull.vcf',
 };
 

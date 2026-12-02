@@ -12,7 +12,7 @@ Personal portfolio site for Harry Turnbull.
 
 - `/` — About/home
 - `/projects` — Project showcase (currently suspended)
-- `/meet` — Contact page for people Harry meets at events (QR codes point here). Not in the nav, `noindex`. Its details (name, role, email, phone, links, photo) all live in `src/config/meet.ts`, which also feeds the vCard at `/harry-turnbull.vcf`. The form uses [Netlify Forms](https://docs.netlify.com/manage/forms/setup/) (form name `meet`).
+- `/meet` — Contact page for people Harry meets at events (QR codes point here): a Save contact button and quick links. Not in the nav, `noindex`. Its details (name, role, email, phone, links, photo) all live in `src/config/meet.ts`, which also feeds the vCard at `/harry-turnbull.vcf`.
 
 ## QR codes for /meet
 
@@ -20,7 +20,7 @@ Personal portfolio site for Harry Turnbull.
 npm run qr -- eagx-berlin
 ```
 
-Writes `qr-codes/meet-eagx-berlin.svg` and `.png` (1200px) for `https://harryturnbull.com/meet?e=eagx-berlin`. The `e` value is stored with each form submission, so use one slug per event (lowercase letters, digits and hyphens).
+Writes `qr-codes/meet-eagx-berlin.svg` and `.png` (1200px) for `https://harryturnbull.com/meet?e=eagx-berlin`. The page doesn't use `e` yet; it shows up in Netlify's request logs and leaves room to tell events apart later. Slugs are lowercase letters, digits and hyphens.
 
 ## Content
 

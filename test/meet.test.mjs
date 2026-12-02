@@ -33,28 +33,22 @@ test('vCard is valid 3.0 with the contact details', () => {
   }
 });
 
-test('/meet has a Netlify form with the event and page URL fields', () => {
+test('/meet has the save-contact button and quick links, and no form', () => {
   const html = read('meet/index.html');
-  const form = html.match(/<form[^>]*>/)?.[0];
-  assert.ok(form, 'has a form');
-  assert.match(form, /name="meet"/);
-  assert.match(form, /method="POST"/i);
-  assert.match(form, /data-netlify="true"/);
-  assert.match(form, /netlify-honeypot="bot-field"/);
-  assert.match(html, /<input type="hidden" name="form-name" value="meet"/);
-  assert.match(html, /name="bot-field"/);
-  assert.match(html, /<input type="hidden" name="event"/);
-  assert.match(html, /<input type="hidden" name="page_url"/);
-  assert.match(html, /name="name"[^>]*required/);
-  assert.match(html, /name="contact"[^>]*required/);
-  assert.match(html, /name="message"/);
-  assert.match(html, /type="checkbox" name="pauseai_updates"/);
-  assert.match(html, /href="\/harry-turnbull.vcf"/);
+  assert.match(html, /<a class="save-button"[^>]*href="\/harry-turnbull.vcf"/);
+  for (const href of [
+    'mailto:harry.turnbull@pauseai.info',
+    'https://wa.me/447788161913',
+    'https://www.linkedin.com/in/harry-turnbull/',
+    'https://pauseai.info',
+  ]) {
+    assert.ok(html.includes(`href="${href}"`), href);
+  }
+  assert.doesNotMatch(html, /<form/);
 });
 
 test('/meet is noindex and not in the site nav', () => {
   assert.match(read('meet/index.html'), /<meta name="robots" content="noindex, nofollow">/);
-  assert.match(read('meet/thanks/index.html'), /<meta name="robots" content="noindex, nofollow">/);
   assert.doesNotMatch(read('index.html'), /href="\/meet/);
   const toml = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8');
   assert.match(toml, /for = "\/meet\/\*"\s+\[headers.values\]\s+X-Robots-Tag = "noindex, nofollow"/);
@@ -73,16 +67,4 @@ test('foldLine keeps every line within 75 octets and unfolds back', async () => 
   });
   for (const line of vcf.slice(0, -2).split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75);
   assert.match(vcf.replace(/\r\n /g, ''), new RegExp(`\r\nPHOTO;ENCODING=b;TYPE=JPEG:A{500}\r\n`));
-});
-
-test('contact field pattern accepts emails and phone numbers, rejects junk', () => {
-  const html = read('meet/index.html');
-  const source = html.match(/name="contact"[^>]*pattern="([^"]+)"/)[1].replace(/&amp;/g, '&');
-  const pattern = new RegExp(`^(?:${source})$`, 'v'); // how browsers compile pattern=""
-  for (const ok of ['ada@example.org', '07788 161913', '+44 7788 161913', '(020) 7946-0018']) {
-    assert.ok(pattern.test(ok), ok);
-  }
-  for (const bad of ['nope', '-------', '       ', '(((())))', '12345']) {
-    assert.ok(!pattern.test(bad), bad);
-  }
 });
