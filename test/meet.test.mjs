@@ -1,0 +1,70 @@
+// Checks the built /meet page and vCard. Needs `npm run build` first (CI runs it before `npm test`).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const dist = new URL('../dist/', import.meta.url);
+const read = (path) => readFileSync(new URL(path, dist), 'utf8');
+
+test('vCard is valid 3.0 with the contact details', () => {
+  const vcf = read('harry-turnbull.vcf');
+  assert.ok(vcf.endsWith('\r\n'), 'ends with CRLF');
+  const lines = vcf.slice(0, -2).split('\r\n');
+  assert.ok(!vcf.replace(/\r\n/g, '').includes('\n'), 'only CRLF line breaks');
+  assert.equal(lines[0], 'BEGIN:VCARD');
+  assert.equal(lines[1], 'VERSION:3.0');
+  assert.equal(lines.at(-1), 'END:VCARD');
+  for (const line of lines) {
+    assert.ok(Buffer.byteLength(line) <= 75, `line folded to 75 octets: ${line.slice(0, 40)}…`);
+  }
+  // Unfold continuation lines before checking properties.
+  const unfolded = vcf.replace(/\r\n /g, '');
+  for (const expected of [
+    'N:Turnbull;Harry;;;',
+    'FN:Harry Turnbull',
+    'ORG:PauseAI',
+    'TITLE:Head of Infrastructure',
+    'EMAIL;TYPE=INTERNET,WORK:harry.turnbull@pauseai.info',
+    'TEL;TYPE=CELL:+44 7788 161913',
+    'URL:https://www.linkedin.com/in/harry-turnbull/',
+    'URL:https://harryturnbull.com',
+  ]) {
+    assert.ok(unfolded.includes(`\r\n${expected}\r\n`), `has ${expected}`);
+  }
+});
+
+test('/meet has the save-contact button and quick links, and no form', () => {
+  const html = read('meet/index.html');
+  assert.match(html, /<a class="save-button"[^>]*href="\/harry-turnbull.vcf"/);
+  for (const href of [
+    'mailto:harry.turnbull@pauseai.info',
+    'https://wa.me/447788161913',
+    'https://www.linkedin.com/in/harry-turnbull/',
+    'https://pauseai.info',
+  ]) {
+    assert.ok(html.includes(`href="${href}"`), href);
+  }
+  assert.doesNotMatch(html, /<form/);
+});
+
+test('/meet is noindex and not in the site nav', () => {
+  assert.match(read('meet/index.html'), /<meta name="robots" content="noindex, nofollow">/);
+  assert.doesNotMatch(read('index.html'), /href="\/meet/);
+  const toml = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8');
+  assert.match(toml, /for = "\/meet\/\*"\s+\[headers.values\]\s+X-Robots-Tag = "noindex, nofollow"/);
+});
+
+test('foldLine keeps every line within 75 octets and unfolds back', async () => {
+  const { foldLine, buildVCard } = await import('../src/lib/vcard.ts');
+  const long = `NOTE:${'é'.repeat(60)}${'x'.repeat(200)}`;
+  const folded = foldLine(long);
+  for (const line of folded.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75);
+  assert.equal(folded.replace(/\r\n /g, ''), long);
+
+  const vcf = buildVCard({
+    firstName: 'A', lastName: 'B', org: 'O', title: 'T', email: 'a@b.c', phone: '+1',
+    urls: [], photoJpegBase64: 'A'.repeat(500),
+  });
+  for (const line of vcf.slice(0, -2).split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75);
+  assert.match(vcf.replace(/\r\n /g, ''), new RegExp(`\r\nPHOTO;ENCODING=b;TYPE=JPEG:A{500}\r\n`));
+});

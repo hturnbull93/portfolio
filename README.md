@@ -12,6 +12,15 @@ Personal portfolio site for Harry Turnbull.
 
 - `/` — About/home
 - `/projects` — Project showcase (currently suspended)
+- `/meet` — Contact page for people Harry meets at events (QR codes point here): a Save contact button and quick links. Not in the nav, `noindex`. Its details (name, role, email, phone, links, photo) all live in `src/config/meet.ts`, which also feeds the vCard at `/harry-turnbull.vcf`.
+
+## QR codes for /meet
+
+```bash
+npm run qr -- eagx-berlin
+```
+
+Writes `qr-codes/meet-eagx-berlin.svg` and `.png` (1200px) for `https://harryturnbull.com/meet?e=eagx-berlin`. The page doesn't use `e` yet; it shows up in Netlify's request logs and leaves room to tell events apart later. Slugs are lowercase letters, digits and hyphens.
 
 ## Content
 
@@ -24,4 +33,5 @@ npm install
 npm run dev       # localhost:4321
 npm run build     # production build to dist/
 npm run preview   # preview production build locally
+npm test          # checks the built /meet page and vCard (run after npm run build)
 ```

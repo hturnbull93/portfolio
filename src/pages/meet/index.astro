@@ -1,0 +1,117 @@
+---
+// /meet: the page Harry's event QR codes point at (/meet?e=<event-slug>).
+// Not linked from the site nav and marked noindex (see MeetLayout and netlify.toml).
+import MeetLayout from '../../layouts/MeetLayout.astro';
+import { fullName, meet } from '../../config/meet';
+
+const initials = `${meet.firstName[0]}${meet.lastName[0]}`;
+---
+
+<MeetLayout title={`Meet ${fullName}`}>
+  <header class="intro">
+    {
+      meet.photo ? (
+        <img class="avatar" src={meet.photo} alt={fullName} width="128" height="128" />
+      ) : (
+        <div class="avatar avatar-placeholder" aria-hidden="true">{initials}</div>
+      )
+    }
+    <h1>{fullName}</h1>
+    <p class="role">{meet.title}, {meet.org}</p>
+    <p class="blurb">{meet.intro}</p>
+  </header>
+
+  <a class="save-button" href={meet.vcardPath}>Save contact</a>
+
+  <ul class="links">
+    <li><a href={`mailto:${meet.email}`}>Email</a></li>
+    <li><a href={meet.whatsappUrl}>WhatsApp</a></li>
+    <li><a href={meet.linkedinUrl}>LinkedIn</a></li>
+    <li><a href={meet.pauseaiUrl}>pauseai.info</a></li>
+  </ul>
+  <p class="hint">I rarely check LinkedIn: email or WhatsApp reaches me fastest.</p>
+</MeetLayout>
+
+<style>
+  .intro {
+    text-align: center;
+    padding-top: 40px;
+  }
+
+  .avatar {
+    display: block;
+    margin: 0 auto 16px;
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .avatar-placeholder {
+    display: grid;
+    place-items: center;
+    background: var(--brand);
+    color: #000;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 3.2rem;
+  }
+
+  h1 {
+    font-size: 2.8rem;
+  }
+
+  .role {
+    margin: 6px 0 0;
+    color: var(--text-2);
+  }
+
+  .blurb {
+    margin: 16px 0 28px;
+    font-size: 0.95rem;
+    color: var(--text-2);
+  }
+
+  .save-button {
+    display: block;
+    width: 100%;
+    padding: 18px 16px;
+    border-radius: 10px;
+    background: var(--brand);
+    color: #000;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1.7rem;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .save-button:focus-visible {
+    outline: 3px solid var(--text);
+    outline-offset: 3px;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 22px;
+    list-style: none;
+    padding: 0;
+    margin: 24px 0 6px;
+  }
+
+  .links a {
+    font-weight: 700;
+    text-decoration-color: var(--brand);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  .hint {
+    margin: 8px 0 0;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-2);
+  }
+</style>
